@@ -233,8 +233,6 @@ section{padding:6rem 0;}
 .info-label{font-size:0.67rem;letter-spacing:0.15em;color:var(--text-light);}
 .info-val{font-size:0.8rem;color:var(--text-dark);line-height:1.9;}
 .info-since{display:flex;justify-content:space-between;padding-top:1rem;font-family:'Cormorant Garamond',serif;font-size:0.72rem;color:var(--text-light);letter-spacing:0.2em;}
-.map-wrap{border-radius:0.75rem;overflow:hidden;border:0.5px solid var(--cream-dark);}
-.map-wrap iframe{width:100%;height:100%;min-height:420px;display:block;border:none;}
 
 /* ── FOOTER ── */
 footer{background:#625750;color:rgba(255,255,255,0.55);padding:4rem 3rem 2rem;}
@@ -359,7 +357,6 @@ footer{background:#625750;color:rgba(255,255,255,0.55);padding:4rem 3rem 2rem;}
 
   .info-layout{grid-template-columns:1fr;gap:2rem;}
   .info-row{grid-template-columns:32px 90px 1fr;padding:1rem;}
-  .map-wrap iframe{min-height:280px;}
 
   footer{padding:3rem 1.2rem 1.5rem;}
   .footer-top{grid-template-columns:1fr;gap:2rem;margin-bottom:2rem;}
@@ -474,12 +471,24 @@ footer{color:rgba(255,255,255,0.8);}
 .footer-legal a{display:inline-flex;align-items:center;min-height:44px;color:rgba(255,255,255,0.78);text-decoration:none;font-size:0.875rem;transition:color 0.4s;}
 .footer-legal a:hover{color:#fff;}
 
+/* 情報（地図なし） */
+.info-layout{grid-template-columns:1fr;max-width:720px;margin:0 auto;}
+
+/* 背景の茎と葉 */
+#concept,#staff,#menu,#contact,#information{background:transparent;}
+.botanical{position:fixed;top:0;right:3vw;height:100vh;height:100svh;aspect-ratio:240/1000;z-index:-1;pointer-events:none;opacity:0.26;}
+.botanical svg{display:block;width:100%;height:100%;overflow:visible;}
+.botanical__stem{fill:none;stroke:var(--sage-light);stroke-width:2.5;stroke-linecap:round;transition:stroke-dashoffset 0.7s cubic-bezier(0.22,1,0.36,1);}
+.botanical__leaf{fill:var(--sage-light);fill-opacity:0.55;stroke:var(--sage);stroke-width:0.8;transform:scale(var(--p,0));opacity:var(--p,0);transition:transform 0.9s cubic-bezier(0.22,1,0.36,1),opacity 0.9s ease-out;}
+@media(prefers-reduced-motion:reduce){.botanical__stem,.botanical__leaf{transition:none;}}
+
 /* スマホ固定予約バー */
 .reserve-bar{display:none;}
 
 @media(max-width:768px){
   .nav-links a.nav-reserve{display:none;}
   section{padding:4.5rem 0;}
+  .botanical{right:-8vw;opacity:0.2;}
   .hero-sub{font-size:0.875rem;letter-spacing:0.25em;}
   .hero-overlay{background:linear-gradient(to bottom,rgba(20,28,16,0.45) 0%,rgba(24,34,20,0.55) 40%,rgba(30,45,20,0.78) 75%,rgba(30,45,20,0.9) 100%);}
   .hero-btns{width:100%;max-width:320px;}
@@ -505,6 +514,14 @@ footer{color:rgba(255,255,255,0.8);}
 </style>
 </head>
 <body>
+
+<!-- 背景：スクロールで伸びる茎と葉（装飾） -->
+<div class="botanical" aria-hidden="true">
+  <svg viewBox="0 0 240 1000" preserveAspectRatio="xMidYMax meet" focusable="false">
+    <path id="botStem" class="botanical__stem" d="M120 1000 C90 800 150 700 118 540 S85 260 118 40"/>
+    <g id="botLeaves"></g>
+  </svg>
+</div>
 
 <!-- NAV -->
 <nav aria-label="メインメニュー">
@@ -754,9 +771,6 @@ footer{color:rgba(255,255,255,0.8);}
         </div>
         <div class="info-since"><span>Since 2026</span><span>介護美容サロン</span></div>
       </div>
-      <div class="map-wrap fade-up fade-up-delay-2">
-        <iframe title="ARCA LUCEの所在地を示す地図" src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d13059.784176226822!2d136.93454065506538!3d35.08308086457588!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x60037b7e25d499bf%3A0x6f55b8c612d4f239!2z44CSNDU4LTA4NDcg5oSb55-l55yM5ZCN5Y-k5bGL5biC57eR5Yy65rWm6YeM77yV5LiB55uu77yR77yZ77yQ4oiS77yU!5e0!3m2!1sja!2sjp!4v1781359300912!5m2!1sja!2sjp" width="720" height="320" style="border:0;" allowfullscreen="" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
-      </div>
     </div>
   </div>
 </section>
@@ -820,6 +834,48 @@ const setDrawer = (open) => {
 hamburger.addEventListener('click', () => setDrawer(!navDrawer.classList.contains('open')));
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setDrawer(false); });
 function closeDrawer(){ setDrawer(false); }
+
+// ── 背景の茎と葉：スクロール量に合わせて伸びる ──
+(() => {
+  const stem = document.getElementById('botStem');
+  const group = document.getElementById('botLeaves');
+  if (!stem || !group) return;
+  const NS = 'http://www.w3.org/2000/svg';
+  const len = stem.getTotalLength();
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  stem.style.strokeDasharray = len;
+  const leaves = [];
+  const count = 11;
+  for (let i = 0; i < count; i++) {
+    const f = 0.1 + (i / (count - 1)) * 0.82;           // 茎の根元からの位置(0〜1)
+    const pt = stem.getPointAtLength(len * f);
+    const side = i % 2 === 0 ? 1 : -1;
+    const scale = 1.3 - 0.7 * f;
+    const g = document.createElementNS(NS, 'g');
+    g.setAttribute('transform', `translate(${pt.x} ${pt.y}) rotate(${side * (52 + (i % 3) * 6)}) scale(${scale})`);
+    const leaf = document.createElementNS(NS, 'path');
+    leaf.setAttribute('class', 'botanical__leaf');
+    leaf.setAttribute('d', 'M0 0 C16 -14 16 -46 0 -68 C-16 -46 -16 -14 0 0 Z');
+    g.appendChild(leaf);
+    group.appendChild(g);
+    leaves.push({ el: leaf, f });
+  }
+  const update = () => {
+    const max = document.documentElement.scrollHeight - innerHeight;
+    const progress = reduce.matches ? 1 : (max > 0 ? Math.min(scrollY / max, 1) : 0);
+    const grown = 0.05 + 0.95 * progress;
+    stem.style.strokeDashoffset = len * (1 - grown);
+    leaves.forEach(({ el, f }) => el.style.setProperty('--p', grown > f + 0.02 ? 1 : 0));
+  };
+  let ticking = false;
+  addEventListener('scroll', () => {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(() => { update(); ticking = false; });
+  }, { passive: true });
+  addEventListener('resize', update);
+  update();
+})();
 
 // ── タブ切り替え ──
 function switchTab(idx){
